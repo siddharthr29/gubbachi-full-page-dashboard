@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full page dashboards for Avni · Gubbachi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f6f3ec; --ink:#16213a; --muted:#5b6476; --line:#ddd7ca;
+  --teal:#0f766e; --teal-soft:#d9efe9; --amber:#b45309; --amber-soft:#fbeedb;
+  --red:#b42318; --red-soft:#fde4e1; --navy:#1d3557; --card:#fffdf8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,.serif{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em}
+a{color:var(--teal)}
+.deck{height:100vh;overflow:hidden;position:relative}
+.slide{position:absolute;inset:0;padding:6vh 7vw 9vh;display:none;flex-direction:column;justify-content:center;gap:3.2vh}
+.slide.on{display:flex;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kicker{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+h1{font-size:clamp(40px,6vw,84px);line-height:1.02;font-weight:700;max-width:16ch}
+h2{font-size:clamp(30px,3.6vw,52px);line-height:1.08;font-weight:700;max-width:22ch}
+.lead{font-size:clamp(17px,1.5vw,22px);color:var(--muted);max-width:60ch;line-height:1.5}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px}
+.card h3{font-size:18px;margin-bottom:8px}
+.card p{color:var(--muted);line-height:1.45;font-size:15.5px}
+.num{font-family:Fraunces,Georgia,serif;font-size:clamp(36px,4vw,56px);font-weight:700;color:var(--teal);line-height:1}
+.num small{font-size:.45em;color:var(--muted);font-family:Inter,sans-serif;font-weight:500}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--teal-soft);color:var(--teal)}
+.tag.amber{background:var(--amber-soft);color:var(--amber)}
+table.vs{border-collapse:collapse;width:100%;max-width:1100px;font-size:clamp(15px,1.3vw,19px)}
+table.vs th{text-align:left;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 18px 12px}
+table.vs td{padding:18px;border-top:1px solid var(--line);vertical-align:top;line-height:1.4}
+table.vs td:first-child{color:var(--muted)}
+table.vs td:last-child{font-weight:600}
+table.vs th:last-child{color:var(--teal)}
+.cover{background:var(--navy);color:#fff}
+.cover .kicker{color:#7dd3c0}
+.cover .lead{color:#c9d3e3}
+.cover .meta{position:absolute;bottom:7vh;left:7vw;font-size:14px;color:#9fb0c9}
+.nav{position:fixed;bottom:2.4vh;right:3vw;display:flex;gap:8px;align-items:center;z-index:5;font-size:13px;color:var(--muted)}
+.nav button{border:1px solid var(--line);background:var(--card);width:38px;height:38px;border-radius:10px;font-size:17px;cursor:pointer;color:var(--ink)}
+.dots{position:fixed;bottom:3.4vh;left:7vw;display:flex;gap:6px;z-index:5}
+.dots i{width:22px;height:4px;border-radius:2px;background:var(--line);cursor:pointer}
+.dots i.on{background:var(--teal)}
+.cover-on .dots i{background:#3d5577}.cover-on .dots i.on{background:#7dd3c0}
+.note{font-size:13px;color:var(--muted)}
+/* App Designer mock */
+.ad{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;font-size:14px;box-shadow:0 10px 30px -18px rgba(0,0,0,.3)}
+.ad label{display:block;font-size:12px;color:#6b7280;margin:12px 0 4px}
+.ad .sel{border:1px solid #cfd4dc;border-radius:6px;padding:9px 12px;display:flex;justify-content:space-between}
+.ad .opts{border:1px solid #cfd4dc;border-top:0;border-radius:0 0 6px 6px}
+.ad .opts div{padding:8px 12px}
+.ad .opts .hl{background:#e8f3f1;font-weight:600;color:var(--teal)}
+.ad .err{margin-top:12px;background:var(--red-soft);color:var(--red);border-radius:6px;padding:9px 12px;font-size:13px}
+/* Demo layout */
+.demo{display:grid;grid-template-columns:auto 1fr;gap:5vw;align-items:center}
+.phone{width:340px;height:700px;border-radius:42px;background:#0f1115;padding:11px;box-shadow:0 30px 60px -25px rgba(0,0,0,.55)}
+.screen{width:100%;height:100%;border-radius:32px;overflow:hidden;background:#fff;position:relative;display:flex;flex-direction:column;font-size:13px}
+.sb{height:26px;background:#14294a;color:#fff;font-size:11px;display:flex;justify-content:space-between;align-items:center;padding:0 18px}
+.appbar{background:#1d3a66;color:#fff;padding:10px 14px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:10px}
+.appbar .back{cursor:pointer;font-size:18px;line-height:1}
+.filters{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #e5e7eb;background:#fafafa}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#e7eef8;color:#1d3a66;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600}
+.chip select{border:0;background:transparent;font:inherit;color:inherit;cursor:pointer}
+.chip .x{cursor:pointer;opacity:.7}
+.refresh{display:flex;justify-content:space-between;align-items:center;padding:5px 12px;font-size:11px;color:#6b7280;border-bottom:1px solid #eef0f3}
+.refresh button{border:0;background:none;color:#1d3a66;font-size:15px;cursor:pointer}
+.upd{height:3px;background:transparent;position:relative;overflow:hidden}
+.upd.on{background:#dbe6f5}
+.upd.on::after{content:"";position:absolute;left:-40%;width:40%;height:100%;background:#1d3a66;animation:bar 0.9s linear infinite}
+@keyframes bar{to{left:100%}}
+.updtxt{position:absolute;right:12px;top:0;font-size:10px;color:#1d3a66;display:none}
+.page{flex:1;overflow-y:auto;position:relative;background:#f7f7f4}
+.page.dim{opacity:.55;transition:opacity .2s}
+.bottombar{height:56px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-around;align-items:center;font-size:10px;color:#6b7280;background:#fff}
+.bottombar div{text-align:center}.bottombar b{display:block;font-size:16px;color:#1d3a66}
+/* HTML card page inside phone */
+.p-wrap{padding:12px}
+.p-hello{font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:700;color:#16213a}
+.p-date{font-size:11px;color:#6b7280;margin-bottom:10px}
+.p-att{background:#fff;border-radius:12px;padding:12px;border:1px solid #ebe7dd;margin-bottom:10px}
+.p-att .row{display:flex;justify-content:space-between;align-items:baseline}
+.p-att .big{font-family:Fraunces,Georgia,serif;font-size:28px;font-weight:700;color:var(--teal)}
+.meter{height:7px;background:#eee;border-radius:4px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--teal);border-radius:4px}
+.p-sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;margin:12px 2px 6px;display:flex;justify-content:space-between}
+.kid{background:#fff;border:1px solid #ebe7dd;border-radius:10px;padding:9px 10px;margin-bottom:6px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.kid:active{background:#f1f5f9}
+.av{width:30px;height:30px;border-radius:50%;background:#e6eef7;color:#1d3a66;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.kid .nm{font-weight:600;font-size:13px}.kid .sub{font-size:11px;color:#6b7280}
+.pill{margin-left:auto;font-size:10px;font-weight:700;padding:3px 7px;border-radius:99px}
+.pill.od{background:var(--red-soft);color:var(--red)}.pill.du{background:var(--amber-soft);color:var(--amber)}
+.p-link{display:block;text-align:center;background:#1d3a66;color:#fff;border-radius:10px;padding:10px;margin:12px 0 4px;font-weight:600;cursor:pointer}
+.p-empty{background:#fff;border:1px dashed #cfd4dc;border-radius:10px;padding:14px;text-align:center;color:#6b7280;font-size:12px}
+.state{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#374151;background:#f7f7f4}
+.state button{margin-top:12px;background:#1d3a66;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}
+/* overlay screens */
+.over{position:absolute;inset:26px 0 0;background:#fff;display:none;flex-direction:column;z-index:3}
+.over.on{display:flex;animation:slide .25s ease}
+@keyframes slide{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
+.ov-body{padding:14px;flex:1;overflow:auto;font-size:13px}
+.ov-body .f{margin-bottom:12px}
+.ov-body .f label{display:block;font-size:11px;color:#6b7280;margin-bottom:4px}
+.ov-body .f .v{font-weight:600}
+.ov-body select,.ov-body .opt{width:100%;padding:9px;border:1px solid #cfd4dc;border-radius:6px;font:inherit;background:#fff}
+.radio{display:flex;gap:8px}.radio span{flex:1;text-align:center;border:1px solid #cfd4dc;border-radius:6px;padding:8px;cursor:pointer}
+.radio span.sel{background:#e7eef8;border-color:#1d3a66;font-weight:600}
+.btn{display:block;width:100%;border:0;border-radius:8px;padding:11px;font-weight:600;cursor:pointer;font-size:14px}
+.btn.pri{background:#1d3a66;color:#fff}.btn.sec{background:#eef2f7;color:#1d3a66;margin-top:8px}
+/* side panel */
+.side h2{margin-bottom:10px}
+.tries{display:grid;gap:8px;margin:16px 0}
+.try{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.4}
+.try>b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:12px}
+.log{background:#101828;color:#d1fadf;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:12px;padding:12px 14px;height:150px;overflow:auto}
+.log .t{color:#7c8aa5}
+.sim{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sim button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
+.sim button:hover{border-color:var(--teal)}
+.ul{list-style:none;display:grid;gap:12px;font-size:clamp(15px,1.3vw,19px);max-width:62ch}
+.ul li{padding-left:28px;position:relative;line-height:1.4}
+.ul li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border-radius:3px;background:var(--teal)}
+.ul li.amber::before{background:var(--amber)}
+.prs{display:flex;gap:8px;flex-wrap:wrap}
+.prs a{font-size:13px;text-decoration:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;color:var(--ink)}
+.prs a span{color:var(--teal);font-weight:600}
+@media (max-width:900px){
+  .deck{height:auto;overflow:visible}.slide{position:relative;display:flex;min-height:100vh;padding:8vh 6vw}
+  .g2,.g3,.g4,.demo{grid-template-columns:1fr}.nav,.dots{display:none}.phone{margin:0 auto}
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide cover">
+  <div class="kicker">Avni · Full page dashboards</div>
+  <h1>Open the app. See every child who needs you today.</h1>
+  <p class="lead">A Home screen your team designs, filling the whole phone. It's built and tested, and ready to be funded into an Avni release.</p>
+  <div class="meta">Prepared for Gubbachi · Samanvay Foundation · December 2026 · All numbers in the demo are sample data</div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">The gap today</div>
+  <h2>Today the answer is a tap or two away. With Full page, it's on Home.</h2>
+  <table class="vs">
+    <tr><th></th><th>Avni today</th><th>With Full page dashboards</th></tr>
+    <tr><td>Home screen</td><td>A grid of number tiles</td><td>Your own designed page, filling the screen</td></tr>
+    <tr><td>Custom Design Card</td><td>Always a tile you tap to open its page</td><td>The page <em>is</em> the dashboard, under the header and filters</td></tr>
+    <tr><td>Recalculation</td><td>The page re-runs on every dashboard reload</td><td>Re-runs only on refresh, a filter change or an actual save</td></tr>
+    <tr><td>Reaching a child's record</td><td>Tap the tile, then the child's row on the card's page</td><td>Tap the child's row right on Home</td></tr>
+  </table>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">What it is</div>
+  <div class="grid g2" style="align-items:center;gap:5vw">
+    <div>
+      <h2>One new setting in App Designer.</h2>
+      <ul class="ul" style="margin-top:22px">
+        <li>A dashboard section's view type now has <b>Full page</b> beside Tile and List.</li>
+        <li>A Full page dashboard holds one section with one Custom Design Card. On the phone, that card's page becomes the whole dashboard.</li>
+        <li>It works on Home, the second tab, Menu → Dashboards, and any dashboard opened from a tile or link.</li>
+        <li>It needs no database migration. Tile and List dashboards work as before.</li>
+      </ul>
+    </div>
+    <div class="ad">
+      <div style="font-weight:700;font-size:15px">Edit dashboard · Teacher Home</div>
+      <label>Section name</label><div class="sel"><span>Today</span></div>
+      <label>View type</label>
+      <div class="sel" style="border-radius:6px 6px 0 0"><span>Full page</span><span>▾</span></div>
+      <div class="opts"><div>Tile</div><div>List</div><div class="hl">Full page</div></div>
+      <label>Cards</label><div class="sel"><span>Teacher Today page (Custom Design Card)</span></div>
+      <div class="err">If the shape is wrong, the save is refused with a reason:<br>“A Full page dashboard has only one section. Remove the other sections, or choose Tile or List.”<br>“Full page needs exactly one Custom Design Card in its section.”</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 DEMO -->
+<section class="slide">
+  <div class="demo">
+    <div class="phone"><div class="screen" id="scr">
+      <div class="sb"><span>9:41</span><span>Avni</span><span>▮▮▮ 82%</span></div>
+      <div class="appbar"><span>☰</span><span>Home</span></div>
+      <div class="filters">
+        <span class="chip" id="chip">School:
+          <select id="school"><option value="all">All schools</option><option value="A">School A</option><option value="B">School B</option></select>
+          <span class="x" id="clear" title="Clear filter">×</span>
+        </span>
+      </div>
+      <div class="refresh" style="position:relative"><span id="lastref">Last refreshed 9:41 AM</span><button id="refbtn" title="Refresh">⟳</button></div>
+      <div class="upd" id="upd"></div>
+      <div class="page" id="page"></div>
+      <div class="bottombar"><div><b>⌂</b>Home</div><div><b>⌕</b>Search</div><div><b>＋</b>Register</div><div><b>≡</b>More</div></div>
+
+      <div class="over" id="ovProfile">
+        <div class="appbar"><span class="back" data-back="profile">←</span><span id="pfName">Child</span></div>
+        <div class="ov-body">
+          <div class="f"><label>Class</label><div class="v" id="pfClass"></div></div>
+          <div class="f"><label>School</label><div class="v" id="pfSchool"></div></div>
+          <div class="f"><label>Days absent in a row</label><div class="v" id="pfDays"></div></div>
+          <div class="f"><label>Follow-up</label><div class="v" id="pfStatus"></div></div>
+          <button class="btn pri" id="doVisit">Record follow-up visit</button>
+          <button class="btn sec" data-back="profile">Back to Home</button>
+        </div>
+      </div>
+      <div class="over" id="ovForm">
+        <div class="appbar"><span class="back" data-back="form">←</span><span>Absent-child follow-up</span></div>
+        <div class="ov-body">
+          <div class="f"><label>Child</label><div class="v" id="fmName"></div></div>
+          <div class="f"><label>Family reached?</label><div class="radio" id="reach"><span class="sel">Yes</span><span>No</span></div></div>
+          <div class="f"><label>Reason for absence</label><select><option>Family travelled</option><option>Illness</option><option>Working / caring at home</option><option>Other</option></select></div>
+          <div class="f"><label>Expected back</label><select><option>Tomorrow</option><option>This week</option><option>Not known</option></select></div>
+          <button class="btn pri" id="save">Save</button>
+          <button class="btn sec" data-back="form">Cancel</button>
+        </div>
+      </div>
+      <div class="over" id="ovSST">
+        <div class="appbar"><span class="back" data-back="sst">←</span><span>School Support Team</span></div>
+        <div class="ov-body" id="sstBody"></div>
+      </div>
+    </div></div>
+
+    <div class="side">
+      <div class="kicker">Live demo · sample data</div>
+      <h2>Try it the way a teacher would.</h2>
+      <div class="tries">
+        <div class="try"><b>1</b><span>Change the <b>School</b> filter. The page redraws for that school, with a thin “Updating…” bar.</span></div>
+        <div class="try"><b>2</b><span>Tap a child, then go back without saving. Nothing re-runs.</span></div>
+        <div class="try"><b>3</b><span>Tap a child, <b>Record follow-up visit</b>, then <b>Save</b>. Home recalculates once and the child drops off the list.</span></div>
+        <div class="try"><b>4</b><span>Open <b>School Support Team</b>. It's a link to another dashboard for the same school.</span></div>
+      </div>
+      <div class="log" id="log"></div>
+      <div class="sim">
+        <button id="simHeld">Simulate: app closed while the page was calculating</button>
+        <button id="simNoFile">Simulate: page not synced yet</button>
+        <button id="simReset">Reset demo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">For Gubbachi</div>
+  <h2>Your existing dashboards, on one screen per role.</h2>
+  <div class="grid g3">
+    <div class="card"><span class="tag">Teacher</span><h3 style="margin-top:12px">Today's attendance and who's missing</h3><p>The Home attendance and Teacher Dashboard numbers you already track, shown as one page the moment the app opens.</p></div>
+    <div class="card"><span class="tag amber">School Support Team</span><h3 style="margin-top:12px">Due and overdue follow-ups, by name</h3><p>The absent-child follow-up lists become tappable rows. Tap a child to open the profile or start the visit.</p></div>
+    <div class="card"><span class="tag">Coordinator</span><h3 style="margin-top:12px">Filter by school, drill in by link</h3><p>The School filter redraws the page. Links open other dashboards for the same school.</p></div>
+  </div>
+  <div class="grid g4">
+    <div class="card"><h3>From a row, the page can</h3><p>Open a child or a visit, start a visit, and edit a registration, enrolment, visit or exit.</p></div>
+    <div class="card"><h3>Updates itself after a save</h3><p>Save the form and go back: the page recalculates once. If you only read, nothing re-runs.</p></div>
+    <div class="card"><h3>Offline after sync</h3><p>The page file downloads at sync and its rule runs on the phone. If it isn't on the phone yet, it says to sync.</p></div>
+    <div class="card"><h3>Your design, your data</h3><p>The page is your own Custom Design Card. Avni draws it; your team decides what it shows.</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Built to stay fast and safe</div>
+  <h2>A Home screen that never locks the app.</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Runs only when needed</h3><p>With auto-refresh off, switching tabs or syncing shows the earlier page at once and the rule doesn't run.</p></div>
+    <div class="card"><h3>No blank screens</h3><p>While it recalculates, the earlier page stays up with a thin “Updating…” bar. The first open shows “Loading…”.</p></div>
+    <div class="card"><h3>Stuck rule protection</h3><p>If the app closed mid-calculation, the next open shows “Load page” instead of running it again.</p></div>
+    <div class="card"><h3>Real taps only</h3><p>Rows act only on a real tap. A swipe, long press, timer or page-load call opens nothing. Screen-reader clicks still count.</p></div>
+    <div class="card"><h3>No data left behind</h3><p>Delete data, another user logging in, or a reset sync never shows the previous page.</p></div>
+    <div class="card"><h3>Errors stay in the page</h3><p>A failing rule shows its error in the page area. The app keeps working.</p></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Proof · built and tested</div>
+  <h2>The code is written, reviewed and tested on a phone.</h2>
+  <div class="grid g4">
+    <div class="card"><div class="num">4</div><p style="margin-top:8px">Avni repositories changed: server, models, App Designer (webapp) and the phone app</p></div>
+    <div class="card"><div class="num">3,638</div><p style="margin-top:8px">Phone app tests pass, 0 failing. 106 of them are new.</p></div>
+    <div class="card"><div class="num">37<small> / 37</small></div><p style="margin-top:8px">Phone QA checks passed on the old phone database (Realm)</p></div>
+    <div class="card"><div class="num">34<small> / 34</small></div><p style="margin-top:8px">Phone QA checks passed on the new database (SQLite), the one Gubbachi's phones are moving to</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>Server</h3><p>The new type saves, syncs to phones, and survives bundle download and re-upload. Tested end to end.</p></div>
+    <div class="card"><h3>App Designer</h3><p>932 tests pass. The save check blocks wrong shapes with a plain reason.</p></div>
+    <div class="card"><h3>Reviews</h3><p>Three code reviews and a security re-review were done. All findings were fixed before the PRs went up.</p></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Where it stands</div>
+  <h2>Ready to finish. Funding takes it into a release.</h2>
+  <div class="grid g2" style="gap:4vw">
+    <div>
+      <h3 style="font-size:20px;margin-bottom:14px">Status today</h3>
+      <ul class="ul">
+        <li>The code is complete in 4 open pull requests on the Avni project.</li>
+        <li>It isn't in an Avni release yet. It's waiting for Avni product review.</li>
+      </ul>
+      <div class="prs" style="margin-top:18px">
+        <a href="https://github.com/avniproject/avni-server/pull/1115" target="_blank"><span>avni-server</span> #1115</a>
+        <a href="https://github.com/avniproject/avni-models/pull/76" target="_blank"><span>avni-models</span> #76</a>
+        <a href="https://github.com/avniproject/avni-webapp/pull/1847" target="_blank"><span>avni-webapp</span> #1847</a>
+        <a href="https://github.com/avniproject/avni-client/pull/2247" target="_blank"><span>avni-client</span> #2247</a>
+      </div>
+      <p class="note" style="margin-top:18px">Known limits: the scroll position isn't kept after a recalculation, and the page isn't remembered across app restarts.</p>
+    </div>
+    <div>
+      <h3 style="font-size:20px;margin-bottom:14px">What funding covers</h3>
+      <ul class="ul">
+        <li class="amber">The remaining QA: other languages, a release build with a large page, timing on a large catchment, and the last few new-database checks.</li>
+        <li class="amber">Avni review, merge and release.</li>
+        <li class="amber">Designing Gubbachi's Teacher and School Support Team Home pages with your team.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div>
+<div class="dots" id="dots"></div>
+<div class="nav"><span id="cnt"></span><button id="prev" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button></div>
+
+<script>
+// ---------- deck ----------
+const slides=[...document.querySelectorAll('.slide')];let cur=0;
+const dots=document.getElementById('dots');
+slides.forEach((_,i)=>{const d=document.createElement('i');d.onclick=()=>go(i);dots.appendChild(d)});
+function go(i){cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.classList.toggle('on',j===cur));
+  [...dots.children].forEach((d,j)=>d.classList.toggle('on',j===cur));
+  document.body.classList.toggle('cover-on',slides[cur].classList.contains('cover'));
+  document.getElementById('cnt').textContent=(cur+1)+' / '+slides.length;
+  history.replaceState(null,'','#'+(cur+1));}
+document.getElementById('prev').onclick=()=>go(cur-1);
+document.getElementById('next').onclick=()=>go(cur+1);
+addEventListener('keydown',e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}});
+go((parseInt(location.hash.slice(1))||1)-1);
+
+// ---------- demo (sample data; behaviour mirrors avni-client#2247) ----------
+const SEED={
+  A:{present:142,total:168,kids:[
+    {n:'Ravi K',c:'Class 3',d:6,s:'od'},{n:'Asha M',c:'Class 5',d:5,s:'od'},
+    {n:'Imran S',c:'Class 2',d:3,s:'du'},{n:'Lakshmi P',c:'Class 4',d:3,s:'du'}]},
+  B:{present:118,total:151,kids:[
+    {n:'Kavya R',c:'Class 1',d:7,s:'od'},{n:'Manju T',c:'Class 4',d:4,s:'du'},
+    {n:'Salma B',c:'Class 3',d:3,s:'du'}]}
+};
+let data,school,held,noFile,cache,busy;
+const $=id=>document.getElementById(id);
+const log=(m)=>{const t=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  $('log').innerHTML+=`<div><span class="t">${t}</span> ${m}</div>`;$('log').scrollTop=1e9;};
+function reset(){data=JSON.parse(JSON.stringify(SEED));school='all';held=false;noFile=false;cache=null;
+  $('school').value='all';$('log').innerHTML='';closeAll();
+  log('Home is a Full page dashboard → showing its Custom Design Card page');recalc('First open',true);}
+function view(){ // what the card's rule computes for the current filter
+  const keys=school==='all'?['A','B']:[school];let p=0,t=0,kids=[];
+  keys.forEach(k=>{p+=data[k].present;t+=data[k].total;kids=kids.concat(data[k].kids.map(x=>({...x,sch:k})))});
+  kids.sort((a,b)=>b.d-a.d);return{p,t,kids};}
+function render(v){
+  const pct=Math.round(v.p/v.t*100),od=v.kids.filter(k=>k.s==='od'),du=v.kids.filter(k=>k.s==='du');
+  const row=k=>`<div class="kid" data-k="${k.sch}|${k.n}"><div class="av">${k.n.split(' ').map(x=>x[0]).join('')}</div>
+    <div><div class="nm">${k.n}</div><div class="sub">${k.c} · School ${k.sch} · absent ${k.d} days</div></div>
+    <span class="pill ${k.s}">${k.s==='od'?'Overdue':'Due'}</span></div>`;
+  $('page').innerHTML=`<div class="p-wrap">
+    <div class="p-hello">Good morning</div><div class="p-date">Monday, 21 December · ${school==='all'?'All schools':'School '+school}</div>
+    <div class="p-att"><div class="row"><span style="font-weight:600">Attendance today</span><span class="big">${pct}%</span></div>
+      <div class="sub" style="font-size:12px;color:#6b7280">${v.p} of ${v.t} children present</div><div class="meter"><i style="width:${pct}%"></i></div></div>
+    <div class="p-sec"><span>Follow-up overdue</span><span>${od.length}</span></div>
+    ${od.length?od.map(row).join(''):'<div class="p-empty">No overdue follow-ups</div>'}
+    <div class="p-sec"><span>Follow-up due</span><span>${du.length}</span></div>
+    ${du.length?du.map(row).join(''):'<div class="p-empty">No follow-ups due</div>'}
+    <div class="p-link" id="toSST">School Support Team →</div>
+    <div style="height:8px"></div></div>`;
+  $('page').querySelectorAll('.kid').forEach(el=>el.onclick=()=>openKid(el.dataset.k));
+  $('toSST').onclick=openSST;}
+function stamp(){$('lastref').textContent='Last refreshed '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});}
+function recalc(why,first){
+  if(noFile){$('page').innerHTML='<div class="state">This page has not downloaded yet. Sync to get it.</div>';log('Page file not on the phone → "not downloaded" message');return;}
+  if(held){$('page').innerHTML='<div class="state"><div>This page did not finish loading last time.<br><button id="loadp">Load page</button></div></div>';
+    $('loadp').onclick=()=>{held=false;log('User tapped "Load page" → running the rule');recalc('Load page',true)};
+    log('Crash mark found → showing "Load page", rule NOT run');return;}
+  busy=true;
+  if(first||!cache){$('page').innerHTML='<div class="state">Loading…</div>';}
+  else{$('upd').classList.add('on');$('page').classList.add('dim');}
+  setTimeout(()=>{cache=view();render(cache);stamp();busy=false;
+    $('upd').classList.remove('on');$('page').classList.remove('dim');
+    log(`${why} → rule ran once, page recalculated`);},first?700:650);}
+let openK=null,saved=false;
+function closeAll(){document.querySelectorAll('.over').forEach(o=>o.classList.remove('on'))}
+function find(key){const[s,n]=key.split('|');return{s,k:data[s].kids.find(x=>x.n===n)}}
+function openKid(key){if(busy)return;const{s,k}=find(key);if(!k)return;openK=key;saved=false;
+  $('pfName').textContent=k.n;$('pfClass').textContent=k.c;$('pfSchool').textContent='School '+s;
+  $('pfDays').textContent=k.d;$('pfStatus').textContent=k.s==='od'?'Overdue':'Due';
+  $('ovProfile').classList.add('on');log(`Tap on row → avni.openSubject (${k.n})`);}
+$('doVisit').onclick=()=>{const{k}=find(openK);$('fmName').textContent=k.n;$('ovForm').classList.add('on');log('avni.startVisit → follow-up form');};
+$('reach').onclick=e=>{if(e.target.tagName==='SPAN'){[...$('reach').children].forEach(x=>x.classList.remove('sel'));e.target.classList.add('sel')}};
+$('save').onclick=()=>{const{s,k}=find(openK);data[s].kids=data[s].kids.filter(x=>x!==k);saved=true;
+  log(`Visit saved for ${k.n} (offline is fine; it syncs later)`);closeAll();recalc('Back to Home after a save');};
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const w=b.dataset.back;
+  if(w==='form'){$('ovForm').classList.remove('on');log('Form cancelled, nothing saved');return;}
+  closeAll();
+  if(w==='profile'&&!saved)log('Back to Home, nothing saved → page kept, rule NOT run');
+  if(w==='sst')log('Back from linked dashboard → Home keeps its own page, rule NOT run');});
+function openSST(){if(busy)return;const v=cache;
+  $('sstBody').innerHTML=`<div class="p-date" style="margin-bottom:10px">Linked dashboard · ${school==='all'?'All schools':'School '+school}</div>
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
+   <div class="p-att"><div class="sub" style="font-size:11px;color:#6b7280">Follow-ups overdue</div><div class="big">${v.kids.filter(k=>k.s==='od').length}</div></div>
+   <div class="p-att"><div class="sub" style="font-size:11px;color:#6b7280">Follow-ups due</div><div class="big" style="color:var(--amber)">${v.kids.filter(k=>k.s==='du').length}</div></div></div>
+   <p style="color:#6b7280;font-size:12px;margin-top:8px">Opened from a link on the Home page, for the same school filter.</p>`;
+  $('ovSST').classList.add('on');log('Link → opened "School Support Team" dashboard');}
+$('school').onchange=e=>{school=e.target.value;log(`Filter changed to ${e.target.selectedOptions[0].text}`);recalc('Filter change');};
+$('clear').onclick=()=>{if(school==='all')return;school='all';$('school').value='all';log('Filter cleared');recalc('Filter cleared');};
+$('refbtn').onclick=()=>{log('Refresh tapped');recalc('Refresh');};
+$('simHeld').onclick=()=>{closeAll();held=true;log('— App was closed while the rule was running; reopening —');recalc('Reopen');};
+$('simNoFile').onclick=()=>{closeAll();noFile=true;held=false;log('— Fresh phone, page file not synced yet —');recalc('Open');
+  setTimeout(()=>{noFile=false;},50);};
+$('simReset').onclick=reset;
+reset();
+</script>
+</body>
+</html>
